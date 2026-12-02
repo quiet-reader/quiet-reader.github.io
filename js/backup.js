@@ -112,6 +112,9 @@ async function buildArchive(selected){
   preferences
  };
  await writeJson(archive,records,'library.json',library,'library-index');
+ const deviceId=localStorage.getItem('qrDeviceId')||'device-'+Date.now().toString(36);
+ const deviceName=localStorage.getItem('qrDeviceName')||'My device';
+ let backupHistory=[];try{const saved=JSON.parse(localStorage.getItem('qrBackupHistory')||'[]');if(Array.isArray(saved))backupHistory=saved.slice(0,50)}catch{}
  const manifest={
   format:ARCHIVE_FORMAT,
   archiveVersion:ARCHIVE_VERSION,
@@ -119,6 +122,8 @@ async function buildArchive(selected){
   encoding:'UTF-8',
   checksumAlgorithm:'SHA-256',
   libraryIndex:'library.json',
+  origin:{deviceId,deviceName,application:'Quiet Reader',applicationVersion:document.querySelector('[data-app-version]')?.textContent||'unknown',platform:navigator.platform||'unknown',sessionStartedAt:Date.now(),installationStartedAt:Number(localStorage.getItem('qrInstallationStartedAt')||Date.now())},
+  backupHistory,
   counts:{books:bookRefs.length,pastes:pasteRefs.length,archives:archiveRefs.length,images:records.filter(entry=>entry.role==='image').length},
   files:records
  };
@@ -138,7 +143,11 @@ export async function exportBackup(){
   try{
    const blob=await buildArchive(selected);
    download(blob,'quiet-reader-backup.zip');
-   closeModal();toast('ZIP backup created');
+   const historyKey='qrBackupHistory',deviceId=localStorage.getItem('qrDeviceId')||'device-'+Date.now().toString(36),deviceName=localStorage.getItem('qrDeviceName')||'My device';
+   let history=[];try{const saved=JSON.parse(localStorage.getItem(historyKey)||'[]');if(Array.isArray(saved))history=saved}catch{}
+   history.unshift({id:'backup-'+Date.now().toString(36),createdAt:new Date().toISOString(),filename:'quiet-reader-backup.zip',type:'Universal ZIP',size:blob.size,sizeLabel:readableSize(blob.size),deviceId,deviceName});
+   localStorage.setItem(historyKey,JSON.stringify(history.slice(0,50)));
+   closeModal();toast('ZIP backup created · '+archives.length+' archives included');
   }catch(error){button.disabled=false;button.textContent='Create ZIP backup';alert('Could not create backup: '+(error?.message||error))}
  };
 });
