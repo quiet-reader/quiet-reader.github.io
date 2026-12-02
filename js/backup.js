@@ -66,8 +66,8 @@ function checksumText(entries){
 }
 async function buildArchive(selected){
  if(!window.JSZip)throw new Error('The ZIP library did not load. Check your connection and retry.');
- const items=await getAll(),books=items.filter(item=>item.kind==='book'),pastes=items.filter(item=>item.kind==='paste');
- const archive=new JSZip(),records=[],nextAsset={value:1},bookRefs=[],pasteRefs=[];
+ const items=await getAll(),books=items.filter(item=>item.kind==='book'),pastes=items.filter(item=>item.kind==='paste'),archives=selected.archives===false?[]:items.filter(item=>item.kind==='archive');
+ const archive=new JSZip(),records=[],nextAsset={value:1},bookRefs=[],pasteRefs=[],archiveRefs=[];
  for(let i=0;i<books.length;i++){
   const book=books[i];
   if(!selected.novels&&!selected.marks&&!selected.progress)continue;
@@ -88,6 +88,13 @@ async function buildArchive(selected){
    pasteRefs.push({id:pastes[i].id,path});
   }
  }
+ if(selected.archives!==false){
+  for(let i=0;i<archives.length;i++){
+   const path='archives/archive-'+String(i+1).padStart(6,'0')+'.json';
+   await writeJson(archive,records,path,archives[i],'archive');
+   archiveRefs.push({id:archives[i].id,path});
+  }
+ }
  const preferences=selected.appearance?{
   tagColors:localStorage.getItem('qrTagColors'),
   libraryView:localStorage.getItem('qrLibraryView'),
@@ -99,6 +106,7 @@ async function buildArchive(selected){
   createdAt:new Date().toISOString(),
   books:bookRefs,
   pastes:pasteRefs,
+  archives:archiveRefs,
   sections:selected,
   theme:selected.appearance?(localStorage.getItem('qbtheme')||'default'):undefined,
   preferences
@@ -111,7 +119,7 @@ async function buildArchive(selected){
   encoding:'UTF-8',
   checksumAlgorithm:'SHA-256',
   libraryIndex:'library.json',
-  counts:{books:bookRefs.length,pastes:pasteRefs.length,images:records.filter(entry=>entry.role==='image').length},
+  counts:{books:bookRefs.length,pastes:pasteRefs.length,archives:archiveRefs.length,images:records.filter(entry=>entry.role==='image').length},
   files:records
  };
  const manifestText=JSON.stringify(manifest,null,2),manifestHash=await sha256(encoder.encode(manifestText));
@@ -120,11 +128,11 @@ async function buildArchive(selected){
  return archive.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
 }
 export async function exportBackup(){
- modal('Create backup','<div class="stack"><p class="muted tiny">Create a portable ZIP archive. Book data is stored as individual JSON files; covers and chapter images remain separate original image files. Every archive entry is verified with SHA-256 during restore.</p><label class="backup-option"><input type="checkbox" id="backupNovels" checked> Novels and chapters (including covers and images)</label><label class="backup-option"><input type="checkbox" id="backupMarks" checked> Bookmarks and highlights</label><label class="backup-option"><input type="checkbox" id="backupProgress" checked> Reading progress</label><label class="backup-option"><input type="checkbox" id="backupPastes" checked> Saved pasted chapters</label><label class="backup-option"><input type="checkbox" id="backupAppearance" checked> Appearance and reader preferences</label><div class="row"><span class="grow"></span><button id="cancelBackup">Cancel</button><button id="confirmBackup" class="primary">Create ZIP backup</button></div></div>',()=>{
+ modal('Create backup','<div class="stack"><p class="muted tiny">Create a portable ZIP archive. Book data is stored as individual JSON files; covers and chapter images remain separate original image files. Every archive entry is verified with SHA-256 during restore.</p><label class="backup-option"><input type="checkbox" id="backupNovels" checked> Novels and chapters (including covers and images)</label><label class="backup-option"><input type="checkbox" id="backupMarks" checked> Bookmarks and highlights</label><label class="backup-option"><input type="checkbox" id="backupProgress" checked> Reading progress</label><label class="backup-option"><input type="checkbox" id="backupPastes" checked> Saved pasted chapters</label><label class="backup-option"><input type="checkbox" id="backupArchives" checked> Archives (entries, authors, tags and attached images)</label><label class="backup-option"><input type="checkbox" id="backupAppearance" checked> Appearance and reader preferences</label><div class="row"><span class="grow"></span><button id="cancelBackup">Cancel</button><button id="confirmBackup" class="primary">Create ZIP backup</button></div></div>',()=>{
  $('cancelBackup').onclick=closeModal;
  $('confirmBackup').onclick=async()=>{
   const button=$('confirmBackup');
-  const selected={novels:$('backupNovels').checked,marks:$('backupMarks').checked,progress:$('backupProgress').checked,pastes:$('backupPastes').checked,appearance:$('backupAppearance').checked};
+  const selected={novels:$('backupNovels').checked,marks:$('backupMarks').checked,progress:$('backupProgress').checked,pastes:$('backupPastes').checked,archives:$('backupArchives').checked,appearance:$('backupAppearance').checked};
   if(!Object.values(selected).some(Boolean))return toast('Select at least one backup category');
   button.disabled=true;button.textContent='Preparing archive…';
   try{
@@ -177,8 +185,8 @@ async function readZipArchive(file){
   if(Array.isArray(value)){for(let i=0;i<value.length;i++)value[i]=await hydrate(value[i]);return value}
   if(value&&typeof value==='object'){for(const key of Object.keys(value))value[key]=await hydrate(value[key]);return value}
   return value;
- }; const restored=[]; for(const ref of library.books){const item=await readItem(ref);if(item.kind!=='book'||item.id!==ref.id)throw new Error('A book entry does not match its library index.');restored.push(await hydrate(item))} for(const ref of library.pastes){const item=await readItem(ref);if(item.kind!=='paste'||item.id!==ref.id)throw new Error('A paste entry does not match its library index.');restored.push(item)}
- return {items:restored,theme:library.theme,preferences:library.preferences};
+ }; const restored=[]; for(const ref of library.books){const item=await readItem(ref);if(item.kind!=='book'||item.id!==ref.id)throw new Error('A book entry does not match its library index.');restored.push(await hydrate(item))} for(const ref of library.pastes){const item=await readItem(ref);if(item.kind!=='paste'||item.id!==ref.id)throw new Error('A paste entry does not match its library index.');restored.push(item)} const restoredArchives=[]; for(const ref of (library.archives||[])){const item=await readItem(ref);if(item.kind!=='archive'||item.id!==ref.id||!Array.isArray(item.entries)||!Array.isArray(item.authors))throw new Error('An archive entry does not match its library index.');restoredArchives.push(item)}
+ return {items:restored,archives:restoredArchives,theme:library.theme,preferences:library.preferences};
 }
 
 const zipFileCache=new WeakMap();
@@ -735,10 +743,10 @@ export async function importBackup(file,options={}){
    const parsed=JSON.parse(await first.text());
    try{restored=parseLegacyBackup(parsed)}catch{restored=parseLNReaderJson(parsed);showLNReaderJsonPreflight(first,parsed,restored);return}
   }
-  if(!restored.persisted&&(!Array.isArray(restored.items)||restored.items.some(item=>!item||!item.id||!['book','paste'].includes(item.kind))))throw new Error('The backup contains an invalid book or paste record.');
+  if(!restored.persisted&&(!Array.isArray(restored.items)||restored.items.some(item=>!item||!item.id||!['book','paste'].includes(item.kind))||!Array.isArray(restored.archives||[])||(restored.archives||[]).some(item=>!item||!item.id||item.kind!=='archive'||!Array.isArray(item.entries)||!Array.isArray(item.authors))))throw new Error('The backup contains an invalid book, paste or archive record.');
   // LN Reader novels are committed one at a time to bound peak memory. Other backups
   // retain the existing all-at-once validation and write path.
-  if(!restored.persisted)await putMany(restored.items);
+  if(!restored.persisted)await putMany([...restored.items,...(restored.archives||[])]);
   applyPreferences(restored);
   if(Array.isArray(restored.lnReaderCategories))localStorage.setItem('qrLNReaderCategories',JSON.stringify(restored.lnReaderCategories));
   if(restored.source==='lnreader-zip'||restored.source==='lnreader-json'){

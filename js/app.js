@@ -313,6 +313,7 @@ function syncHeaderActions(section){
  });
 }
 function setMainSection(section){
+ if(section==='archive'){location.href='./react-preview.html';return}
  const gallery=section==='gallery';
  if(section==='tools'){state.collectionId=null;syncHeaderActions('tools');setScreen('tools');return}
  state.filter=section==='collections'?'collections':gallery?'gallery':'all';
