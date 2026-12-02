@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { isGalleryRecord, isNovelRecord, type NovelRecord } from "@/application/novels/novelService";
 import { legacyItemRepository, type LegacyLibraryRecord } from "@/infrastructure/persistence/legacyDatabase";
+import { ArchiveWorkspace } from "@/features/archives";
 
-type Section = "Library" | "Galleries";
+type Section = "Library" | "Galleries" | "Archives";
 
 function LibraryIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z" /><path d="M4 6h13M8 7v8" /></svg>;
@@ -53,10 +54,14 @@ export function AppShell() {
           <button type="button" className={section === "Galleries" ? "nav-link active" : "nav-link"} aria-current={section === "Galleries" ? "page" : undefined} onClick={() => setSection("Galleries")}>
             <GalleryIcon /><span>Galleries</span>
           </button>
+          <button type="button" className={section === "Archives" ? "nav-link active" : "nav-link"} aria-current={section === "Archives" ? "page" : undefined} onClick={() => setSection("Archives")}>
+            <span aria-hidden="true">▣</span><span>Archive</span>
+          </button>
         </nav>
       </div>
 
       <main className="main-content">
+        {section === "Archives" ? <ArchiveWorkspace /> : <>
         <section className="welcome-block">
           <div className="eyebrow"><i /> QUIET READER</div>
           <h1>{section === "Library" ? <>A little space for <span>every story.</span></> : <>Your images, <span>beautifully gathered.</span></>}</h1>
@@ -110,6 +115,7 @@ export function AppShell() {
             </div>
           ) : <div className="empty-state"><span className="empty-icon"><GalleryIcon /></span><h2>No galleries yet.</h2><p>Your image collections will appear here.</p></div>
         )}
+        </>}
       </main>
 
       <footer className="app-footer"><span>QUIET READER</span><span>A personal library, kept simple.</span></footer>
