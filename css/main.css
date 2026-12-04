@@ -2033,3 +2033,11 @@ html:has(.nav-link[data-main-section="gallery"].active)::-webkit-scrollbar-thumb
 .archive-js-delete-lock:hover{border-color:var(--accent);color:var(--accent)}
 .archive-js-content-head .archive-js-actions button:disabled{opacity:.38;cursor:not-allowed}
 @media(max-width:560px){.archive-js-entry-media>img,.archive-js-entry-media>.archive-js-entry-image{width:68px;height:76px}.archive-js-entry.is-compact .archive-js-entry-media>img,.archive-js-entry.is-compact .archive-js-entry-media>.archive-js-entry-image{width:36px;height:36px;min-height:36px;max-height:36px}}
+
+
+/* Archive author/tag facet tabs. */
+.archive-js-facet-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px;min-width:0}
+.archive-js-facet-tab{display:inline-flex;align-items:center;max-width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--muted);font-size:11px;line-height:1.2;cursor:pointer;overflow-wrap:anywhere}
+.archive-js-facet-tab:hover{border-color:var(--accent);color:var(--fg)}
+.archive-js-facet-tab.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--fg);font-weight:650}
+.archive-js-filter select{min-width:112px}
