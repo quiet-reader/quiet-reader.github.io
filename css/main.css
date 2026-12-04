@@ -2286,3 +2286,25 @@ html:has(.nav-link[data-main-section="gallery"].active)::-webkit-scrollbar-thumb
   font-size:10px;line-height:1.2;
  }
 }
+
+
+/* Per-archive favicon-style artwork. */
+.archive-js-folder{gap:8px;min-width:0}
+.archive-js-folder-icon,.archive-js-content-icon{display:grid;place-items:center;flex:none;overflow:hidden;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.archive-js-folder-icon{width:34px;height:34px;font-size:17px}
+.archive-js-content-icon{width:48px;height:48px;font-size:23px}
+.archive-js-folder-icon.is-square,.archive-js-content-icon.is-square{border-radius:9px}
+.archive-js-folder-icon.is-circle,.archive-js-content-icon.is-circle{border-radius:50%}
+.archive-js-folder-icon img,.archive-js-content-icon img{display:block;width:100%;height:100%;object-fit:cover}
+.archive-js-content-identity{display:flex;align-items:center;gap:11px;min-width:0}
+.archive-js-content-identity>div{min-width:0}
+.archive-icon-form{max-height:72vh;overflow:auto}
+.archive-icon-form label{display:grid;gap:5px}
+.archive-icon-preview{display:flex;align-items:center;gap:12px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.archive-icon-preview img{width:76px;height:76px;object-fit:cover;flex:none;border:1px solid var(--line)}
+.archive-icon-preview img.is-square{border-radius:10px}
+.archive-icon-preview img.is-circle{border-radius:50%}
+.archive-icon-preview>span{overflow-wrap:anywhere}
+.archive-icon-preview.is-empty{min-height:76px}
+#modalHost:has(.archive-icon-form) .modal{width:min(480px,100%)}
+@media(max-width:760px){.archive-js-content-identity{gap:9px}.archive-js-content-icon{width:42px;height:42px}}
