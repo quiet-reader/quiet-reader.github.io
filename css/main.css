@@ -1913,3 +1913,22 @@ html:has(.nav-link[data-main-section="gallery"].active)::-webkit-scrollbar-thumb
 .archive-js-entry-bottom>div{display:flex;flex-wrap:wrap;gap:5px}
 .archive-js-entry-bottom button{font-size:11px;padding:5px 8px}
 @media(max-width:700px){.archive-js-entry-meta{gap:5px 9px}.archive-js-entry-bottom{align-items:flex-start;flex-direction:column}.archive-js-entry-bottom>div{width:100%}.archive-js-entry-bottom button{flex:1}.archive-image-review>img{max-height:38vh}}
+
+/* Compact Archive header and item-lock presentation */
+.archive-js-heading{gap:10px;margin-bottom:12px;padding:8px 0}
+.archive-js-heading h1{font-size:clamp(20px,2.5vw,27px);line-height:1.08;margin:2px 0 4px;font-weight:750}
+.archive-js-heading .eyebrow{margin:0 0 2px;font-size:9px;letter-spacing:.12em}
+.archive-js-heading p.muted{font-size:10px;line-height:1.35;margin:3px 0 0;max-width:560px}
+.archive-js-heading .archive-js-actions{gap:5px;flex-wrap:wrap}
+.archive-js-heading .archive-js-actions button{padding:7px 9px;font-size:11px}
+.archive-js-content-head{padding-bottom:9px;gap:9px}
+.archive-js-content-head h2{font-size:18px;margin:2px 0}
+.archive-js-content-head .eyebrow{font-size:9px;margin:0}
+.archive-js-content-head p.muted{font-size:10px;margin:3px 0 0}
+.archive-js-content-head .archive-js-actions{gap:5px;flex-wrap:wrap}
+.archive-js-content-head .archive-js-actions button{padding:6px 8px;font-size:10px}
+.archive-js-entry.is-locked{opacity:.88;border-style:dashed}
+.archive-js-entry-lock{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:10px}
+.archive-js-entry-lock[aria-pressed="true"]{color:var(--accent)}
+.archive-js-entry-lock:disabled{opacity:.55}
+@media(max-width:760px){.archive-js-heading{padding:3px 0;margin-bottom:8px;gap:8px}.archive-js-heading .archive-js-actions{width:100%}.archive-js-heading .archive-js-actions button{padding:6px 8px}.archive-js-content-head{gap:8px}.archive-js-content-head .archive-js-actions{width:100%}}
