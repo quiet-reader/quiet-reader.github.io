@@ -2218,3 +2218,9 @@ html:has(.nav-link[data-main-section="gallery"].active)::-webkit-scrollbar-thumb
  .archive-js-entry:not(.is-compact) .archive-js-entry-actions{display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px;min-width:0}
  .archive-js-entry:not(.is-compact) .archive-js-entry-actions button{flex:1 1 0;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:9px;padding:6px 3px;min-height:34px}
 }
+
+@media(min-width:561px){
+ .archive-js-entry:not(.is-compact){align-items:stretch}
+ .archive-js-entry:not(.is-compact) .archive-js-entry-media{height:100%}
+ .archive-js-entry:not(.is-compact) .archive-js-entry-main{height:100%}
+}
