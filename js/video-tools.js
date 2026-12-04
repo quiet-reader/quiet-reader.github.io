@@ -133,8 +133,9 @@ export function initVideoTools() {
       decoder = new ImageDecoder({ data: await gifFile.arrayBuffer(), type: 'image/gif' });
       await decoder.tracks.ready;
       const track = decoder.tracks.selectedTrack;
-      const count = Math.min(180, track?.frameCount || 0);
+      const count = track?.frameCount || 0;
       if (!count) throw new Error('No animated frames were found in this GIF.');
+      if (count > 180) throw new Error('This GIF has ' + count + ' frames. The optimizer currently supports up to 180 frames so it can keep memory use safe; use a shorter GIF.');
       const requestedWidth = Number($('gifOptimizeWidth').value) || 480;
       const frames = [];
       let width = 0, height = 0, fpsTotal = 0;
