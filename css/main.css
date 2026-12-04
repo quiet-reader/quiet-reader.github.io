@@ -2644,3 +2644,35 @@ html:has(.nav-link[data-main-section="gallery"].active)::-webkit-scrollbar-thumb
  .archive-js-sort-toggle{width:100%;min-width:0}
  .archive-js-sort-menu{left:0;right:auto;min-width:min(220px,90vw)}
 }
+
+
+/* V117: make the Archive sort control and popup use the same opaque panel
+   surface as the Filter and Status selects. */
+.archive-js-sort-toggle{
+  background:var(--panel)!important;
+  color:var(--fg)!important;
+  border-color:var(--line)!important;
+  box-shadow:0 2px 5px #0002;
+}
+.archive-js-sort-toggle:hover,
+.archive-js-sort-toggle[aria-expanded="true"]{
+  background:var(--panel2)!important;
+  border-color:var(--accent)!important;
+  color:var(--fg)!important;
+}
+.archive-js-sort-menu{
+  background:var(--panel)!important;
+  color:var(--fg)!important;
+  border-color:var(--line)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+.archive-js-sort-menu button{
+  background:transparent!important;
+  color:var(--fg)!important;
+}
+.archive-js-sort-menu button:hover,
+.archive-js-sort-menu button.active{
+  background:var(--panel2)!important;
+  color:var(--accent)!important;
+}
