@@ -22,7 +22,7 @@ export function initVideoTools() {
   };
   const setBusy = value => {
     busy = value;
-    ['videoToolConvert','gifOptimizeRun'].forEach(id => { const button = $(id); if (button) button.disabled = value; });
+    $('videoToolConvert').disabled = value; $('gifOptimizeRun').disabled = value || !gifFile; $('videoToolReset').disabled = value;
   };
   const resetOutput = () => {
     if (outputUrl) URL.revokeObjectURL(outputUrl);
@@ -72,6 +72,7 @@ export function initVideoTools() {
     if (end <= start) throw new Error('The end time must be after the start time.');
     const dims = targetDimensions(video.videoWidth, video.videoHeight, $('videoToolWidth').value);
     const count = Math.floor((end - start) * fps) + 1;
+    if (count * dims.width * dims.height > 18000000) throw new Error('This conversion would use too much memory. Shorten the clip, lower the frame rate or choose a smaller GIF width.');
     if (count > 180) throw new Error('This selection would create ' + count + ' frames. Shorten the clip or lower the frame rate (maximum 180 frames).');
     canvas.width = dims.width; canvas.height = dims.height;
     const frames = [];
@@ -142,7 +143,9 @@ export function initVideoTools() {
         const image = decoded.image;
         if (!width) {
           const dims = targetDimensions(image.displayWidth || image.codedWidth, image.displayHeight || image.codedHeight, requestedWidth);
-          width = dims.width; height = dims.height; canvas.width = width; canvas.height = height;
+          width = dims.width; height = dims.height;
+          if (count * width * height > 18000000) throw new Error('This GIF is too large to optimize safely in one pass. Choose a smaller original GIF.');
+          canvas.width = width; canvas.height = height;
         }
         context.clearRect(0, 0, width, height);
         context.drawImage(image, 0, 0, width, height);
