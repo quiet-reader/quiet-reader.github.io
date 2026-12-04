@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'quiet-reader-shell-v116';
+const SHELL_CACHE = 'quiet-reader-shell-v117';
 const RUNTIME_CACHE = 'quiet-reader-runtime-v4';
 const SHELL = [
   './', './index.html', './version.json', './css/main.css', './js/app.js', './js/archives.js', './js/image-tools.js', './js/video-tools.js', './js/gif-codec.js', './js/archive-identity.js', './js/image-preview.js', './js/image-batch-tools.js', './js/reader.js',
