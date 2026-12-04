@@ -61,7 +61,8 @@ export function initVideoTools() {
     video.currentTime = target;
   });
   const targetDimensions = (sourceWidth, sourceHeight, requestedWidth) => {
-    const requested = Number(requestedWidth) || 0;\n    const width = Math.max(1, Math.min(sourceWidth, requested > 0 ? requested : sourceWidth));
+    const requested = Number(requestedWidth) || 0;
+    const width = Math.max(1, Math.min(sourceWidth, requested > 0 ? requested : sourceWidth));
     return { width: Math.round(width), height: Math.max(1, Math.round(sourceHeight * width / sourceWidth)) };
   };
   const extractVideoFrames = async () => {
