@@ -130,10 +130,10 @@
     <div class="video-tool-actions"><button type="button" id="videoToolConvert" class="primary">Create GIF</button><button type="button" id="videoToolReset">Clear video</button></div>
    </section>
    <section class="video-tool-card gif-optimize-card">
-    <div class="video-tool-card-heading"><div><b>Optimize an existing GIF</b><p class="muted tiny">Reduce dimensions and color count by re-encoding its frames</p></div><span class="image-tool-local-indicator"><span></span> Local only</span></div>
-    <div class="gif-optimize-intro"><span>✧</span><div><b>Keep the animation</b><p class="muted tiny">Frame timing is retained as closely as the browser decoder allows. Optimization may increase size if the original is already efficient.</p></div></div>
+    <div class="video-tool-card-heading"><div><b>Optimize an existing GIF</b><p class="muted tiny">Compare the original with the optimized animation before downloading</p></div><span class="image-tool-local-indicator"><span></span> Local only</span></div>
+    <div class="gif-optimize-intro"><span>✧</span><div><b>Keep the animation</b><p class="muted tiny">The optimizer builds one adaptive palette for the whole animation and stores only changed frame regions. Original dimensions and 256 colours are kept by default; smaller palettes and widths are optional trade-offs.</p></div></div>
     <button type="button" id="gifOptimizeChoose">Choose animated GIF</button><input id="gifOptimizeFile" type="file" accept="image/gif,.gif" hidden>
-    <p id="gifOptimizeFileName" class="video-tool-file-meta">No GIF selected</p>
+    <p id="gifOptimizeFileName" class="video-tool-file-meta">No GIF selected</p>\n    <div class="gif-original-preview-wrap"><span class="muted tiny">Original GIF</span><div class="gif-original-preview-stage"><img id="gifOptimizeOriginalPreview" class="hidden" alt="Original selected GIF preview"></div></div>
     <div class="video-tool-settings">
      <label>Maximum width<select id="gifOptimizeWidth"><option value="240">240 px</option><option value="320">320 px</option><option value="480" selected>480 px</option><option value="640">640 px</option></select></label>
      <label>Color palette<select id="gifOptimizeColors"><option value="6">64 colors · smallest</option><option value="7" selected>128 colors · balanced</option><option value="8">256 colors · best</option></select></label>
