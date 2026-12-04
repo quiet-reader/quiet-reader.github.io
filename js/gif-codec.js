@@ -58,7 +58,10 @@ export function encodeGif(frames, width, height, fps, paletteBits = 8) {
       emit(prefix);
       if (nextCode < 4096) {
         dictionary.set(key, nextCode++);
-        if (nextCode === (1 << codeSize) && codeSize < 12) codeSize++;
+        // The decoder builds its dictionary one emitted code behind the encoder.
+        // Delay the width increase by one entry so both sides read the next code
+        // with the same bit width (otherwise the image corrupts after ~256 pixels).
+        if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
       } else {
         emit(clear); reset();
       }
