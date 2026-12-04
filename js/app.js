@@ -341,6 +341,7 @@ document.querySelectorAll('[data-main-section]').forEach(button=>{
 syncHeaderActions(state.filter==='gallery'?'gallery':'library');
 $('homeBtn')?.addEventListener('click',()=>setMainSection('library'));
 let globalSearchTimer;$('globalSearchInput')?.addEventListener('input',event=>{clearTimeout(globalSearchTimer);const query=event.target.value;if(query.trim()){state.filter='all';state.collectionId=null;syncHeaderActions('library')}globalSearchTimer=setTimeout(()=>setLibrarySearch(query),90)});
+$('globalSearchInput')?.addEventListener('paste',()=>{setTimeout(()=>{const query=$('globalSearchInput')?.value?.trim()||'';if(/^https?:\/\//i.test(query))void checkArchiveLinkForUrl(query)},0)});
 $('globalSearchInput')?.addEventListener('keydown',event=>{if(event.key==='Escape'){event.target.value='';setLibrarySearch('');event.target.blur()}if(event.key==='Enter'){const query=event.target.value.trim();if(/^https?:\/\//i.test(query)){void checkArchiveLinkForUrl(query).then(found=>{if(!found){state.filter='all';syncHeaderActions('library');drawLibrary()}});return}state.filter='all';syncHeaderActions('library');drawLibrary()}});
 $('customCategoryFilters')?.addEventListener('click',event=>{
  const button=event.target.closest('[data-category-filter]');

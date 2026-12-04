@@ -95,12 +95,9 @@ async function buildArchive(selected){
    archiveRefs.push({id:archives[i].id,path});
   }
  }
- const preferences=selected.appearance?{
-  tagColors:localStorage.getItem('qrTagColors'),
-  libraryView:localStorage.getItem('qrLibraryView'),
-  librarySort:localStorage.getItem('qrLibrarySort'),
-  autoReadHighlight:localStorage.getItem('qrAutoReadHighlight'),
-  archiveSettings:localStorage.getItem('qrArchiveSettings')
+ const preferences=selected.appearance||selected.archives!==false?{
+  ...(selected.appearance?{tagColors:localStorage.getItem('qrTagColors'),libraryView:localStorage.getItem('qrLibraryView'),librarySort:localStorage.getItem('qrLibrarySort'),autoReadHighlight:localStorage.getItem('qrAutoReadHighlight')}:{}),
+  ...(selected.archives!==false?{archiveSettings:localStorage.getItem('qrArchiveSettings')}: {})
  }:undefined;
  const library={
   schemaVersion:1,
