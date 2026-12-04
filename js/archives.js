@@ -31,7 +31,7 @@ const ARCHIVE_SORTS=[['recently-edited','Recently edited'],['recently-added','Re
 function archiveSortOrder(){const v=localStorage.getItem(ARCHIVE_SORT_KEY);return ARCHIVE_SORTS.some(x=>x[0]===v)?v:'recently-edited'}
 function updateSortControl(){
  const button=$('archiveSortToggle'),menu=$('archiveSortMenu');if(!button||!menu)return;
- const selected=archiveSortOrder(),label=ARCHIVE_SORTS.find(x=>x[0]===selected)?.[1]||'Recently edited';
+ const selected=archiveSortOrder(),label=selected==='recently-added'?'Recently added':(ARCHIVE_SORTS.find(x=>x[0]===selected)?.[1]||'Recently edited');
  button.textContent='Sort: '+label+' ▾';
  menu.querySelectorAll('[data-archive-sort-choice]').forEach(x=>{const active=x.dataset.archiveSortChoice===selected;x.classList.toggle('active',active);x.setAttribute('aria-selected',String(active))});
 }
