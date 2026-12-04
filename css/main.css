@@ -2224,3 +2224,9 @@ html:has(.nav-link[data-main-section="gallery"].active)::-webkit-scrollbar-thumb
  .archive-js-entry:not(.is-compact) .archive-js-entry-media{height:100%}
  .archive-js-entry:not(.is-compact) .archive-js-entry-main{height:100%}
 }
+
+/* Desktop library cards: restore tag chips in the information column and keep cover art clean. */
+@media(min-width:651px){
+ .book-grid.expanded-view .book-info>.book-tags{display:flex!important;visibility:visible;opacity:1;max-height:none;overflow:visible;flex-wrap:wrap;align-items:center;gap:5px;margin-top:7px}
+ .book-grid.expanded-view .book-cover>.gallery-cover-count{display:none!important}
+}
