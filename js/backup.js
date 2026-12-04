@@ -1,4 +1,5 @@
 import {getAll,putMany,put} from './db.js';
+import {mergeArchiveRecords} from './archive-identity.js';
 import {freshBook,state} from './state.js';
 import {refresh,openBook} from './library.js';
 import {renderGallery,importGalleryFiles} from './galleries.js';
@@ -754,7 +755,7 @@ export async function importBackup(file,options={}){
   if(!restored.persisted&&(!Array.isArray(restored.items)||restored.items.some(item=>!item||!item.id||!['book','paste'].includes(item.kind))||!Array.isArray(restored.archives||[])||(restored.archives||[]).some(item=>!item||!item.id||item.kind!=='archive'||!Array.isArray(item.entries)||!Array.isArray(item.authors))))throw new Error('The backup contains an invalid book, paste or archive record.');
   // LN Reader novels are committed one at a time to bound peak memory. Other backups
   // retain the existing all-at-once validation and write path.
-  if(!restored.persisted)await putMany([...restored.items,...(restored.archives||[])]);
+  if(!restored.persisted){const currentArchives=(await getAll()).filter(item=>item?.kind==='archive'&&Array.isArray(item.entries)&&Array.isArray(item.authors));const archiveMerge=mergeArchiveRecords(currentArchives,restored.archives||[]);await putMany([...restored.items,...archiveMerge.changed]);}
   applyPreferences(restored);
   if(Array.isArray(restored.lnReaderCategories))localStorage.setItem('qrLNReaderCategories',JSON.stringify(restored.lnReaderCategories));
   if(restored.source==='lnreader-zip'||restored.source==='lnreader-json'){
