@@ -2318,3 +2318,14 @@ html:has(.nav-link[data-main-section="gallery"].active)::-webkit-scrollbar-thumb
 .archive-js-author-chip img.is-circle,.archive-js-author-facet-icon.is-circle{border-radius:50%}
 .archive-js-author-facet-icon{width:18px;height:18px;margin-right:5px;vertical-align:middle}
 .archive-js-facet-tab{display:inline-flex;align-items:center;gap:5px}
+
+/* Entry-level author image controls and Pixiv profile identity. */
+.archive-js-entry-author-image-list{display:grid;gap:7px;padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.archive-js-entry-author-image-list>small{font-size:10px}
+.archive-js-entry-author-image-control{display:flex;align-items:center;justify-content:space-between;gap:9px;min-width:0}
+.archive-js-entry-author-image-control>span{min-width:0;font-size:11px;overflow-wrap:anywhere}
+.archive-js-entry-author-image-control>button{flex:none;font-size:10px;padding:6px 9px}
+.archive-js-author-link{font-size:9px;color:var(--accent);white-space:nowrap}
+.archive-js-user-entry-image.is-circle{border-radius:50%!important}
+.archive-js-user-entry-image.is-square{border-radius:8px!important}
+@media(max-width:560px){.archive-js-user-entry-image.is-square{border-radius:7px!important}.archive-js-entry-author-image-control{align-items:flex-start}}
