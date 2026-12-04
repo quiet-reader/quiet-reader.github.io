@@ -2158,3 +2158,48 @@ html:has(.nav-link[data-main-section="gallery"].active)::-webkit-scrollbar-thumb
   text-align:center;font-size:9px;line-height:1.2;
  }
 }
+
+
+/* Desktop archive cards: preserve the full artwork and match the mobile raised actions. */
+@media(min-width:561px){
+ .archive-js-entry:not(.is-compact){
+  grid-template-columns:minmax(132px,190px) minmax(0,1fr);
+  min-height:0;align-items:start;
+ }
+ .archive-js-entry:not(.is-compact) .archive-js-entry-media{
+  position:relative;align-self:start;display:flex;flex-direction:column;align-items:stretch;
+  width:100%;height:auto;min-height:0;gap:5px;padding:12px;overflow:hidden;background:transparent;
+ }
+ .archive-js-entry:not(.is-compact) .archive-js-entry-media>img,
+ .archive-js-entry:not(.is-compact) .archive-js-entry-media>.archive-js-entry-image{
+  position:static;inset:auto;display:block;width:100%;height:auto;max-width:100%;
+  min-height:0;max-height:220px;aspect-ratio:auto;object-fit:contain;object-position:top left;
+  border:0;border-radius:8px;background:var(--surface-2);
+ }
+ .archive-js-entry:not(.is-compact) .archive-js-entry-media>.archive-js-entry-image{
+  display:grid;place-items:center;min-height:100px;
+ }
+ .archive-js-entry:not(.is-compact) .archive-js-pixiv-type{
+  position:static;display:block;padding:2px 3px;color:var(--muted);background:transparent;
+  text-align:left;font-size:9px;line-height:1.2;white-space:normal;overflow:visible;
+ }
+ .archive-js-entry:not(.is-compact) .archive-js-entry-actions{
+  grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;
+ }
+ .archive-js-entry:not(.is-compact) .archive-js-entry-actions button{
+  width:100%;min-width:0;min-height:38px;padding:8px 7px;white-space:normal;
+  word-break:normal;overflow-wrap:normal;hyphens:none;line-height:1.2;font-size:10px;
+  border-radius:9px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 94%,white 6%),var(--panel));
+  box-shadow:0 3px 0 color-mix(in srgb,var(--line) 78%,black 22%),0 5px 10px color-mix(in srgb,var(--fg) 9%,transparent);
+  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease,background .16s ease;
+ }
+ .archive-js-entry:not(.is-compact) .archive-js-entry-actions button:hover:not(:disabled){
+  transform:translateY(-2px);
+  box-shadow:0 5px 0 color-mix(in srgb,var(--line) 78%,black 22%),0 8px 14px color-mix(in srgb,var(--accent) 15%,transparent);
+ }
+ .archive-js-entry:not(.is-compact) .archive-js-entry-actions button:active:not(:disabled){
+  transform:translateY(2px);
+  box-shadow:0 1px 0 color-mix(in srgb,var(--line) 78%,black 22%),0 2px 5px color-mix(in srgb,var(--fg) 8%,transparent);
+ }
+}
