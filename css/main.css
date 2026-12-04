@@ -2212,7 +2212,7 @@ html:has(.nav-link[data-main-section="gallery"].active)::-webkit-scrollbar-thumb
 
 /* Desktop cards: keep the Pixiv ID/type badge out of the artwork area and align actions in one row. */
 @media(min-width:561px){
- .archive-js-entry:not(.is-compact) .archive-js-entry-fixed-title{display:none!important}
+ .archive-js-entry:not(.is-compact) .archive-js-entry-fixed-title{display:flex!important}
  .archive-js-entry:not(.is-compact) .archive-js-entry-main{display:flex;flex-direction:column;align-self:stretch;min-height:100%;padding:12px;gap:5px}
  .archive-js-entry:not(.is-compact) .archive-js-entry-bottom{margin-top:auto;padding-top:10px}
  .archive-js-entry:not(.is-compact) .archive-js-entry-actions{display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px;min-width:0}
