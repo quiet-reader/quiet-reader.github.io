@@ -342,7 +342,7 @@ async function compressGalleryImages(book,images,scope='selected'){
       context.drawImage(bitmap,0,0);bitmap.close?.();
       const output=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Browser could not encode this image')),mimeType,selectedQuality/100));
       originalTotal+=original.size;
-      if(output.size>=original.size){skipped++;row.textContent=(image.name||'Image')+' · kept original (output was not smaller)';}
+      if(output.size>=original.size){outputTotal+=original.size;skipped++;row.textContent=(image.name||'Image')+' · kept original (output was not smaller)';}
       else{staged.push({image,oldData:image.data,blob:output});outputTotal+=output.size;completed++;row.textContent=(image.name||'Image')+' · '+formatBytes(original.size)+' → '+formatBytes(output.size);}
      }
     }catch(error){failed++;row.textContent=(image.name||'Image')+' · failed: '+(error?.message||'could not compress');}
