@@ -2530,3 +2530,88 @@ html:has(.nav-link[data-main-section="gallery"].active)::-webkit-scrollbar-thumb
  .archive-js-entry.is-compact .archive-js-compact-type{font-size:6px}
  .archive-js-entry.is-compact .archive-js-entry-main>a.archive-js-compact-link{font-size:6.5px}
 }
+
+
+/* V115: one authoritative compact Archive layout. Keep title, toggle and source
+   link in separate, non-overlapping rows; the switch is pushed to the far edge. */
+.archive-js-entry.is-compact{
+  display:grid!important;grid-template-columns:42px minmax(0,1fr)!important;
+  grid-template-rows:auto!important;align-items:center!important;gap:7px!important;
+  min-width:0!important;overflow:hidden!important;
+}
+.archive-js-entry.is-compact .archive-js-entry-media{grid-column:1!important;grid-row:1!important;min-width:0!important;align-self:center!important}
+.archive-js-entry.is-compact .archive-js-entry-main{
+  grid-column:2!important;grid-row:1!important;display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:center!important;gap:3px!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;padding:0!important;overflow:hidden!important;
+}
+.archive-js-entry.is-compact .archive-js-entry-title{
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+  gap:6px!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0!important;
+}
+.archive-js-entry.is-compact .archive-js-compact-heading{
+  display:flex!important;flex:1 1 auto!important;align-items:baseline!important;gap:4px!important;
+  min-width:0!important;max-width:100%!important;overflow:hidden!important;
+}
+.archive-js-entry.is-compact .archive-js-entry-title .archive-js-compact-heading>b{
+  display:block!important;flex:1 1 auto!important;min-width:0!important;max-width:100%!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  font-size:10px!important;line-height:1.2!important;
+}
+.archive-js-entry.is-compact .archive-js-compact-type{
+  display:inline-block!important;flex:0 0 auto!important;font-size:7px!important;line-height:1!important;
+  color:var(--muted)!important;white-space:nowrap!important;
+}
+.archive-js-entry.is-compact .archive-js-entry-title>.archive-switch{
+  display:flex!important;flex:0 0 auto!important;align-self:center!important;justify-self:auto!important;
+  margin:0 0 0 auto!important;transform:none!important;width:auto!important;max-width:54px!important;
+  min-width:0!important;height:14px!important;min-height:14px!important;padding:0 2px!important;
+  gap:2px!important;font-size:6px!important;line-height:1!important;white-space:nowrap!important;
+}
+.archive-js-entry.is-compact .archive-js-entry-title>.archive-switch>span{flex:none!important;width:19px!important;height:11px!important}
+.archive-js-entry.is-compact .archive-js-entry-title>.archive-switch>span:after{width:7px!important;height:7px!important;top:2px!important;left:2px!important}
+.archive-js-entry.is-compact .archive-js-entry-title>.archive-switch.is-on>span:after{transform:translateX(8px)!important}
+.archive-js-entry.is-compact .archive-js-entry-title>.archive-switch>small{display:none!important}
+.archive-js-entry.is-compact .archive-js-entry-main>a.archive-js-compact-link{
+  display:inline-block!important;position:static!important;align-self:flex-start!important;flex:0 0 auto!important;
+  width:fit-content!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:0!important;
+  font-size:8px!important;line-height:1.2!important;white-space:nowrap!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;pointer-events:auto!important;
+}
+.archive-js-entry.is-compact .archive-js-entry-meta{
+  display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:5px!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0!important;
+  overflow:hidden!important;font-size:7px!important;line-height:1.1!important;
+}
+.archive-js-entry.is-compact .archive-js-compact-authors{display:inline-flex!important;align-items:center!important;gap:3px!important;min-width:0!important;overflow:hidden!important}
+.archive-js-entry.is-compact .archive-js-entry-bottom{
+  display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  margin:2px 0 0!important;padding:0!important;overflow:visible!important;
+}
+.archive-js-entry.is-compact .archive-js-entry-actions{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;overflow:visible!important;
+}
+.archive-js-entry.is-compact .archive-js-entry-actions button{
+  box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;min-height:19px!important;height:auto!important;
+  padding:2px 3px!important;font-size:7px!important;line-height:1.1!important;white-space:normal!important;overflow-wrap:anywhere!important;
+}
+.archive-js-entry.is-compact .archive-js-entry-fixed-title,
+.archive-js-entry.is-compact .archive-js-entry-main>p,
+.archive-js-entry.is-compact .archive-js-tags,
+.archive-js-entry.is-compact .archive-js-entry-author{display:none!important}
+@media(max-width:560px){
+  .archive-js-entry.is-compact{grid-template-columns:32px minmax(0,1fr)!important;gap:5px!important}
+  .archive-js-entry.is-compact .archive-js-entry-media>img,
+  .archive-js-entry.is-compact .archive-js-entry-media>.archive-js-entry-image{
+    width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+    max-width:32px!important;max-height:32px!important;
+  }
+  .archive-js-entry.is-compact .archive-js-entry-title .archive-js-compact-heading>b{font-size:9px!important}
+  .archive-js-entry.is-compact .archive-js-compact-type{font-size:6.5px!important}
+  .archive-js-entry.is-compact .archive-js-entry-title>.archive-switch{max-width:48px!important;height:13px!important;min-height:13px!important}
+  .archive-js-entry.is-compact .archive-js-entry-main>a.archive-js-compact-link{font-size:7px!important}
+  .archive-js-entry.is-compact .archive-js-entry-actions{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important}
+  .archive-js-entry.is-compact .archive-js-entry-actions button{min-height:18px!important;padding:2px!important;font-size:6.5px!important}
+}

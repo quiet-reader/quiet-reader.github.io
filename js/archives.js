@@ -69,7 +69,7 @@ async function processPaste(value,html=''){
   if(existing){
    dialog('Author already exists','<div class="stack"><p><b>'+esc(existing.author.name||pixiv.title)+'</b> is already saved as an author in <b>'+esc(existing.archive.name)+'</b>.</p><p class="muted tiny">The Pixiv user ID matches this author profile. Open the existing author record instead of creating a duplicate.</p><div class="row"><span class="grow"></span><button id="archiveAuthorDuplicateClose">Close</button><button id="archiveAuthorDuplicateOpen" class="primary">Open author</button></div></div>',()=>{
     $('archiveAuthorDuplicateClose').onclick=closeModal;
-    $('archiveAuthorDuplicateOpen').onclick=async()=>{selectedId=existing.archive.id;closeModal();await load();authorIconDialog({authorId:existing.author.id})};
+    $('archiveAuthorDuplicateOpen').onclick=async()=>{selectedId=existing.archive.id;closeModal();await load();const refreshed=archives.find(x=>x.id===existing.archive.id),author=refreshed?.authors.find(x=>x.id===existing.author.id);if(!refreshed||!author){toast('The saved author could not be reloaded');return}authorIconDialog({authorId:author.id})};
    });
    return;
   }
@@ -170,7 +170,93 @@ function authorProfileDialog(values={}){
  };
  render(initial);
 }
-function authorIconDialog(values={}){const a=archives.find(x=>x.id===selectedId),returnToEntry=values.returnToEntry||'';if(!a||a.locked)return;if(!a.authors.length){toast('Add an author to an archive entry first');return}const authorId=values.authorId||a.authors[0].id,author=a.authors.find(x=>x.id===authorId)||a.authors[0],data=values.data??author.iconDataUrl??'',shape=values.shape??author.iconShape??'square',name=values.name??author.iconName??'',size=values.size??author.iconSize??estimateDataUrlBytes(data),preview=data?'<div class="archive-icon-preview"><img class="'+(shape==='circle'?'is-circle':'is-square')+'" src="'+esc(data)+'" alt="Author image preview"><span>'+esc(name||author.name)+' · '+formatBytes(size||estimateDataUrlBytes(data))+'</span></div>':'<div class="archive-icon-preview is-empty"><span class="muted tiny">No author image selected</span></div>';dialog(returnToEntry?'Author image · '+author.name:'Author icons','<div class="stack archive-icon-form"><p class="muted tiny">Set an image for each creator. It will appear beside that author on tagged archive entries and in the author filter.</p><label>Author<select id="archiveAuthorIconSelect">'+a.authors.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</select></label>'+preview+'<label>Author image shape<select id="archiveAuthorIconShape"><option value="square">Square</option><option value="circle">Circle</option></select></label><div class="row archive-js-image-row"><button type="button" id="archiveAuthorIconChoose">Choose author image</button><button type="button" id="archiveAuthorIconPaste">Paste author image</button><input id="archiveAuthorIconFile" type="file" accept="image/*" hidden>'+(data?'<button type="button" id="archiveAuthorIconRemove">Remove author image</button>':'')+'</div><div class="row"><button type="button" id="archiveAuthorEditDetails">Edit author details</button><span class="grow"></span><button type="button" id="archiveAuthorIconCancel">Cancel</button><button type="button" id="archiveAuthorIconSave" class="primary">Save author image</button></div></div>',()=>{$('archiveAuthorIconSelect').value=author.id;$('archiveAuthorIconShape').value=shape;$('archiveAuthorEditDetails').onclick=()=>{closeModal();authorProfileDialog({authorId:author.id,returnToIcons:true})};$('archiveAuthorIconSelect').onchange=()=>{const next=a.authors.find(x=>x.id===$('archiveAuthorIconSelect').value);closeModal();authorIconDialog({authorId:next.id,returnToEntry,returnValues:values.returnValues})};$('archiveAuthorIconShape').onchange=()=>{const img=$('modalHost').querySelector('.archive-icon-preview img');if(img)img.className=$('archiveAuthorIconShape').value==='circle'?'is-circle':'is-square'};const choose=async file=>{const nextShape=$('archiveAuthorIconShape').value;closeModal();try{const opt=await chooseImage(file,'Confirm compressed author image');if(opt)authorIconDialog({authorId:author.id,returnToEntry,returnValues:values.returnValues,data:opt.data,shape:nextShape,name:opt.name,size:opt.size});else authorIconDialog({authorId:author.id,returnToEntry,returnValues:values.returnValues,data,shape:nextShape,name,size})}catch(err){toast(err.message||'Could not process author image');authorIconDialog({authorId:author.id,returnToEntry,returnValues:values.returnValues,data,shape:nextShape,name,size})}};$('archiveAuthorIconChoose').onclick=()=>$('archiveAuthorIconFile').click();$('archiveAuthorIconFile').onchange=e=>{const file=e.target.files?.[0];if(file)void choose(file)};$('archiveAuthorIconPaste').onclick=async()=>{try{await choose(await clipboardImageFile())}catch(err){toast(err.message||'Could not paste author image')}};if($('archiveAuthorIconRemove'))$('archiveAuthorIconRemove').onclick=()=>authorIconDialog({authorId:author.id,returnToEntry,returnValues:values.returnValues,data:'',shape,name:'',size:0});$('archiveAuthorIconCancel').onclick=closeModal;$('archiveAuthorIconSave').onclick=async()=>{const current=archives.find(x=>x.id===selectedId),target=current?.authors.find(x=>x.id===author.id);if(!current||current.locked||!target)return;target.iconDataUrl=data;target.iconShape=$('archiveAuthorIconShape').value;target.iconName=name;target.iconSize=size;if(!data){delete target.iconDataUrl;delete target.iconName;delete target.iconSize}addArchiveLog(current,data?'Author image updated':'Author image removed',target.name);try{await saveArchive(current);await syncAuthorImage(target,current);closeModal();await load();if(returnToEntry){const entry=archives.find(x=>x.id===selectedId)?.entries.find(x=>x.id===returnToEntry);if(entry&&values.returnValues){editingId=entry.id;draftImage=entry.imageDataUrl||'';draftImageName=entry.imageName||'';draftImageSize=Number(entry.imageSize)||estimateDataUrlBytes(draftImage);entryDialog({...values.returnValues,authorIds:entry.authorIds||values.returnValues.authorIds||[]})}else editEntry(returnToEntry)}else toast(data?'Author image saved':'Author image removed')}catch(err){toast(err.message||'Could not save author image')}}})}
+function authorIconDialog(values={}){
+ const a=archives.find(x=>x.id===selectedId),returnToEntry=values.returnToEntry||'';
+ if(!a)return;
+ if(!a.authors.length){toast('This archive has no saved authors');return}
+ const readOnly=!!a.locked;
+ const authorId=values.authorId||a.authors[0].id;
+ const author=a.authors.find(x=>x.id===authorId)||a.authors[0];
+ const data=values.data??author.iconDataUrl??'';
+ const shape=values.shape??author.iconShape??'square';
+ const name=values.name??author.iconName??'';
+ const size=values.size??author.iconSize??estimateDataUrlBytes(data);
+ const preview=data
+  ?'<div class="archive-icon-preview"><img class="'+(shape==='circle'?'is-circle':'is-square')+'" src="'+esc(data)+'" alt="Author image preview"><span>'+esc(name||author.name)+' · '+formatBytes(size||estimateDataUrlBytes(data))+'</span></div>'
+  :'<div class="archive-icon-preview is-empty"><span class="muted tiny">No author image selected</span></div>';
+ const lockNote=readOnly?'<p class="muted tiny">This archive is locked. You can view and switch authors, but unlock the archive to change author images or details.</p>':'<p class="muted tiny">Set an image for each creator. It will appear beside that author on tagged archive entries and in the author filter.</p>';
+ dialog(returnToEntry?'Author image · '+author.name:'Author icons',
+  '<div class="stack archive-icon-form">'+lockNote+
+  '<label>Author<select id="archiveAuthorIconSelect">'+a.authors.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</select></label>'+
+  preview+
+  '<label>Author image shape<select id="archiveAuthorIconShape" '+(readOnly?'disabled':'')+'><option value="square">Square</option><option value="circle">Circle</option></select></label>'+
+  '<div class="row archive-js-image-row"><button type="button" id="archiveAuthorIconChoose" '+(readOnly?'disabled':'')+'>Choose author image</button><button type="button" id="archiveAuthorIconPaste" '+(readOnly?'disabled':'')+'>Paste author image</button><input id="archiveAuthorIconFile" type="file" accept="image/*" hidden>'+
+  (data?'<button type="button" id="archiveAuthorIconRemove" '+(readOnly?'disabled':'')+'>Remove author image</button>':'')+
+  '</div><div class="row"><button type="button" id="archiveAuthorEditDetails" '+(readOnly?'disabled':'')+'>Edit author details</button><span class="grow"></span><button type="button" id="archiveAuthorIconCancel">Close</button><button type="button" id="archiveAuthorIconSave" class="primary" '+(readOnly?'disabled':'')+'>Save author image</button></div></div>',
+  ()=>{
+   $('archiveAuthorIconSelect').value=author.id;
+   $('archiveAuthorIconShape').value=shape;
+   $('archiveAuthorEditDetails').onclick=()=>{if(readOnly)return;closeModal();authorProfileDialog({authorId:author.id,returnToIcons:true})};
+   $('archiveAuthorIconSelect').onchange=()=>{
+    const next=a.authors.find(x=>x.id===$('archiveAuthorIconSelect').value);
+    if(!next)return;
+    closeModal();
+    authorIconDialog({authorId:next.id,returnToEntry,returnValues:values.returnValues});
+   };
+   $('archiveAuthorIconShape').onchange=()=>{
+    const img=$('modalHost').querySelector('.archive-icon-preview img');
+    if(img)img.className=$('archiveAuthorIconShape').value==='circle'?'is-circle':'is-square';
+   };
+   const choose=async file=>{
+    if(readOnly)return;
+    const nextShape=$('archiveAuthorIconShape').value;
+    closeModal();
+    try{
+     const opt=await chooseImage(file,'Confirm compressed author image');
+     if(opt)authorIconDialog({authorId:author.id,returnToEntry,returnValues:values.returnValues,data:opt.data,shape:nextShape,name:opt.name,size:opt.size});
+     else authorIconDialog({authorId:author.id,returnToEntry,returnValues:values.returnValues,data,shape:nextShape,name,size});
+    }catch(err){
+     toast(err.message||'Could not process author image');
+     authorIconDialog({authorId:author.id,returnToEntry,returnValues:values.returnValues,data,shape:nextShape,name,size});
+    }
+   };
+   $('archiveAuthorIconChoose').onclick=()=>$('archiveAuthorIconFile').click();
+   $('archiveAuthorIconFile').onchange=e=>{const file=e.target.files?.[0];if(file)void choose(file)};
+   $('archiveAuthorIconPaste').onclick=async()=>{
+    if(readOnly)return;
+    try{await choose(await clipboardImageFile())}
+    catch(err){toast(err.message||'Could not paste author image')}
+   };
+   if($('archiveAuthorIconRemove'))$('archiveAuthorIconRemove').onclick=()=>{
+    if(!readOnly)authorIconDialog({authorId:author.id,returnToEntry,returnValues:values.returnValues,data:'',shape,name:'',size:0});
+   };
+   $('archiveAuthorIconCancel').onclick=closeModal;
+   $('archiveAuthorIconSave').onclick=async()=>{
+    const current=archives.find(x=>x.id===selectedId),target=current?.authors.find(x=>x.id===author.id);
+    if(readOnly||!current||current.locked||!target)return;
+    target.iconDataUrl=data;
+    target.iconShape=$('archiveAuthorIconShape').value;
+    target.iconName=name;
+    target.iconSize=size;
+    if(!data){delete target.iconDataUrl;delete target.iconName;delete target.iconSize}
+    addArchiveLog(current,data?'Author image updated':'Author image removed',target.name);
+    try{
+     await saveArchive(current);
+     await syncAuthorImage(target,current);
+     closeModal();
+     await load();
+     if(returnToEntry){
+      const entry=archives.find(x=>x.id===selectedId)?.entries.find(x=>x.id===returnToEntry);
+      if(entry&&values.returnValues){
+       editingId=entry.id;draftImage=entry.imageDataUrl||'';draftImageName=entry.imageName||'';draftImageSize=Number(entry.imageSize)||estimateDataUrlBytes(draftImage);
+       entryDialog({...values.returnValues,authorIds:entry.authorIds||values.returnValues.authorIds||[]});
+      }else editEntry(returnToEntry);
+     }else toast(data?'Author image saved':'Author image removed');
+    }catch(err){toast(err.message||'Could not save author image')}
+   };
+  }
+ );
+}
 function iconDialog(values={}){const a=archives.find(x=>x.id===selectedId);if(!a||a.locked)return;const data=values.data??a.iconDataUrl??'',shape=values.shape??a.iconShape??'square',name=values.name??a.iconName??'',size=values.size??a.iconSize??estimateDataUrlBytes(data),preview=data?'<div class="archive-icon-preview"><img class="'+(shape==='circle'?'is-circle':'is-square')+'" src="'+esc(data)+'" alt="Archive icon preview"><span>'+esc(name||'Archive icon')+' · '+formatBytes(size||estimateDataUrlBytes(data))+'</span></div>':'<div class="archive-icon-preview is-empty"><span>▣</span><span class="muted tiny">No custom icon selected</span></div>';dialog('Archive icon','<div class="stack archive-icon-form"><p class="muted tiny">Choose an image for this archive. It will appear beside the archive name in the folder list and in the archive heading.</p>'+preview+'<label>Icon shape<select id="archiveIconShape"><option value="square">Square</option><option value="circle">Circle</option></select></label><div class="row archive-js-image-row"><button type="button" id="archiveIconChoose">Choose image</button><button type="button" id="archiveIconPaste">Paste image</button><input id="archiveIconFile" type="file" accept="image/*" hidden>'+(data?'<button type="button" id="archiveIconRemove">Remove icon</button>':'')+'</div><div class="row"><span class="grow"></span><button type="button" id="archiveIconCancel">Cancel</button><button type="button" id="archiveIconSave" class="primary">Save icon</button></div></div>',()=>{$('archiveIconShape').value=shape;$('archiveIconShape').onchange=()=>{const img=$('modalHost').querySelector('.archive-icon-preview img');if(img)img.className=$('archiveIconShape').value==='circle'?'is-circle':'is-square'};$('archiveIconChoose').onclick=()=>$('archiveIconFile').click();$('archiveIconPaste').onclick=async()=>{const nextShape=$('archiveIconShape').value;try{const file=await clipboardImageFile();closeModal();const opt=await chooseImage(file,'Confirm pasted compressed archive icon');if(opt)iconDialog({data:opt.data,shape:nextShape,name:opt.name,size:opt.size});else iconDialog({data,shape:nextShape,name,size})}catch(err){toast(err.message||'Could not paste archive icon');iconDialog({data,shape:nextShape,name,size})}};$('archiveIconFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;const nextShape=$('archiveIconShape').value;closeModal();try{const opt=await chooseImage(file,'Confirm compressed archive icon');if(opt)iconDialog({data:opt.data,shape:nextShape,name:opt.name,size:opt.size});else iconDialog({data,shape:nextShape,name,size})}catch(err){toast(err.message||'Could not process archive icon');iconDialog({data,shape:nextShape,name,size})}};if($('archiveIconRemove'))$('archiveIconRemove').onclick=()=>iconDialog({data:'',shape,name:'',size:0});$('archiveIconCancel').onclick=closeModal;$('archiveIconSave').onclick=async()=>{const current=archives.find(x=>x.id===selectedId);if(!current||current.locked)return;current.iconDataUrl=data;current.iconShape=$('archiveIconShape').value;current.iconName=name;current.iconSize=size;if(!data){delete current.iconDataUrl;delete current.iconName;delete current.iconSize}addArchiveLog(current,data?'Archive icon updated':'Archive icon removed');try{await saveArchive(current);closeModal();await load();toast(data?'Archive icon saved':'Archive icon removed')}catch(err){toast(err.message||'Could not save archive icon')}}})}
 function renameDialog(){const a=archives.find(x=>x.id===selectedId);if(!a)return;dialog('Rename archive','<div class="stack"><label>Archive name<input id="archiveRenameInput" value="'+esc(a.name)+'"></label><div class="row"><span class="grow"></span><button id="archiveRenameCancel">Cancel</button><button id="archiveRenameSave" class="primary">Save</button></div></div>',()=>{$('archiveRenameCancel').onclick=closeModal;$('archiveRenameSave').onclick=async()=>{const n=$('archiveRenameInput').value.trim();if(!n)return toast('Enter a name');if(archives.some(x=>x.id!==a.id&&x.name.toLowerCase()===n.toLowerCase()))return toast('Name already exists');const oldName=a.name;a.name=n;addArchiveLog(a,'Archive renamed',oldName+' → '+n);await saveArchive(a);closeModal();await load()}})}
 async function toggleLock(){const a=archives.find(x=>x.id===selectedId);if(!a)return;const entries=a.entries||[],allLocked=entries.length?entries.every(entry=>entry.locked):!!a.locked,nextLocked=!allLocked;a.locked=nextLocked;for(const entry of entries){entry.locked=nextLocked;addLog(entry,nextLocked?'Entry locked':'Entry unlocked',nextLocked?'Locked by archive-wide lock':'Unlocked by archive-wide unlock')}addArchiveLog(a,nextLocked?'Archive locked':'Archive unlocked',entries.length+' entries '+(nextLocked?'locked':'unlocked'));await saveArchive(a);await load()}
