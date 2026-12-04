@@ -2453,3 +2453,80 @@ html:has(.nav-link[data-main-section="gallery"].active)::-webkit-scrollbar-thumb
  .archive-js-entry.is-compact .archive-switch{font-size:6.5px}
  .archive-js-entry.is-compact .archive-switch small{font-size:6px}
 }
+
+
+/* Compact Archive row hierarchy: title/type on top, URL below, download at top-right. */
+.archive-js-entry.is-compact{grid-template-columns:42px minmax(0,1fr);align-items:center;min-width:0;overflow:hidden}
+.archive-js-entry.is-compact .archive-js-entry-media{min-width:0;align-self:center}
+.archive-js-entry.is-compact .archive-js-entry-media>.archive-js-pixiv-type{display:none!important}
+.archive-js-entry.is-compact .archive-js-entry-main{
+ display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;
+ gap:2px;min-width:0;width:100%;overflow:hidden;
+}
+.archive-js-entry.is-compact .archive-js-entry-title{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto;
+ align-items:center;justify-content:initial;gap:5px;min-width:0;width:100%;
+}
+.archive-js-entry.is-compact .archive-js-compact-heading{
+ display:flex;align-items:baseline;gap:4px;min-width:0;overflow:hidden;
+}
+.archive-js-entry.is-compact .archive-js-entry-title .archive-js-compact-heading>b{
+ display:block;flex:0 1 auto;min-width:0;max-width:100%;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ font-size:9px;line-height:1.15;
+}
+.archive-js-entry.is-compact .archive-js-compact-type{
+ flex:none;font-size:6.5px;line-height:1;color:var(--muted);
+ white-space:nowrap;font-weight:500;
+}
+.archive-js-entry.is-compact .archive-js-entry-title>.archive-switch{
+ justify-self:end;align-self:center;display:flex!important;
+ flex:none;transform:none;transform-origin:center;
+ min-width:0;width:auto;max-width:64px;min-height:14px;height:14px;
+ padding:0 2px;gap:2px;font-size:6px;line-height:1;
+}
+.archive-js-entry.is-compact .archive-js-entry-title>.archive-switch>span{
+ width:19px;height:11px;flex:none;
+}
+.archive-js-entry.is-compact .archive-js-entry-title>.archive-switch>span:after{
+ width:7px;height:7px;top:2px;left:2px;
+}
+.archive-js-entry.is-compact .archive-js-entry-title>.archive-switch.is-on>span:after{
+ transform:translateX(8px);
+}
+.archive-js-entry.is-compact .archive-js-entry-title>.archive-switch>small{
+ display:none!important;
+}
+.archive-js-entry.is-compact .archive-js-entry-main>a.archive-js-compact-link{
+ display:inline-block!important;position:relative;justify-self:start;
+ width:max-content;max-width:min(100%,220px);min-width:0;
+ padding:0!important;margin:0!important;
+ font-size:7px;line-height:1.1;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis;
+ pointer-events:auto;
+}
+.archive-js-entry.is-compact .archive-js-entry-meta{
+ display:flex!important;align-items:center;gap:5px;
+ min-width:0;max-width:100%;overflow:hidden;
+ margin:0!important;padding:0!important;font-size:6.5px;line-height:1;
+ white-space:nowrap;
+}
+.archive-js-entry.is-compact .archive-js-compact-authors{
+ display:inline-flex;align-items:center;gap:3px;min-width:0;overflow:hidden;
+}
+.archive-js-entry.is-compact .archive-js-compact-authors .archive-js-author-chip{
+ display:inline-flex;align-items:center;gap:2px;min-width:0;font-size:6.5px;
+}
+.archive-js-entry.is-compact .archive-js-compact-authors img{
+ width:10px;height:10px;object-fit:cover;border-radius:50%;
+}
+.archive-js-entry.is-compact .archive-js-entry-bottom{margin:2px 0 0!important;padding:0!important}
+@media(max-width:560px){
+ .archive-js-entry.is-compact{grid-template-columns:32px minmax(0,1fr);gap:5px}
+ .archive-js-entry.is-compact .archive-js-entry-media>img,
+ .archive-js-entry.is-compact .archive-js-entry-media>.archive-js-entry-image{width:32px;height:32px;min-height:32px;max-height:32px}
+ .archive-js-entry.is-compact .archive-js-entry-title>.archive-switch{max-width:54px;height:13px}
+ .archive-js-entry.is-compact .archive-js-entry-title .archive-js-compact-heading>b{font-size:8px}
+ .archive-js-entry.is-compact .archive-js-compact-type{font-size:6px}
+ .archive-js-entry.is-compact .archive-js-entry-main>a.archive-js-compact-link{font-size:6.5px}
+}
