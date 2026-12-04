@@ -308,6 +308,68 @@ async function deleteSelectedGalleryImages(book,images){
  await persist(book);await refresh();renderGallery();drawBook();
  toast(removable.length+' image'+(removable.length===1?'':'s')+' deleted'+(selected.length>removable.length?' · locked images kept':''));
 }
+async function compressGalleryImages(book,images,scope='selected'){
+ if(book.locked)return toast('Unlock the gallery before compressing images');
+ const chosen=scope==='all'?images.filter(image=>!image.locked):images.filter(image=>selectedImageIds.has(image.id));
+ if(!chosen.length)return toast(scope==='all'?'No unlocked images to compress':'Select images to compress');
+ const eligible=chosen.filter(image=>!image.locked),skippedLocked=chosen.length-eligible.length;
+ if(!eligible.length)return toast('Selected images are locked. Unlock them before compressing.');
+ const body='<div class="stack"><p class="muted tiny">Compress '+eligible.length+' unlocked image'+(eligible.length===1?'':'s')+' and replace the originals in this gallery. No copies or downloads are created.</p><label>Output format<select id="galleryCompressFormat"><option value="webp" selected>WebP · best general compression</option><option value="jpeg">JPEG · no transparency</option><option value="png">PNG · lossless</option></select></label><label>Quality <b id="galleryCompressQualityValue">85%</b><input id="galleryCompressQuality" type="range" min="5" max="100" step="1" value="85"></label><p class="muted tiny">Quality controls visual compression, not a guaranteed file size. Images are only replaced when the result is smaller. Animated GIFs and SVGs are skipped to preserve animation and vector quality. JPEG fills transparent areas with white.</p><div class="row"><span class="grow"></span><button type="button" id="galleryCompressCancel">Cancel</button><button type="button" id="galleryCompressStart" class="primary">Compress '+eligible.length+' images</button></div></div>';
+ modal('Compress gallery images',body,()=>{
+  const quality=$('galleryCompressQuality'),format=$('galleryCompressFormat');
+  quality.oninput=()=>{$('galleryCompressQualityValue').textContent=quality.value+'%';};
+  format.onchange=()=>{quality.disabled=format.value==='png';$('galleryCompressQualityValue').textContent=format.value==='png'?'Lossless':quality.value+'%';};
+  $('galleryCompressCancel').onclick=closeModal;
+  $('galleryCompressStart').onclick=async()=>{
+   const selectedFormat=format.value,selectedQuality=Number(quality.value),mimeType=selectedFormat==='jpeg'?'image/jpeg':selectedFormat==='png'?'image/png':'image/webp';
+   $('galleryCompressStart').disabled=true;$('galleryCompressCancel').disabled=true;
+   const root=document.querySelector('#modalHost .modal');
+   root.innerHTML='<div class="stack"><div class="row between"><h3>Compressing gallery images</h3><b id="galleryCompressCount">0 / '+eligible.length+'</b></div><progress id="galleryCompressProgress" max="'+eligible.length+'" value="0" style="width:100%"></progress><p id="galleryCompressStage" class="muted tiny">Preparing images locally…</p><div id="galleryCompressRows" class="stack"></div><div id="galleryCompressSummary" class="muted tiny"></div><div class="row"><span class="grow"></span><button type="button" id="galleryCompressDone" disabled>Close</button></div></div>';
+   const staged=[];let originalTotal=0,outputTotal=0,skipped=0,failed=0,completed=0;
+   const rows=$('galleryCompressRows');
+   for(let index=0;index<eligible.length;index++){
+    const image=eligible[index],row=document.createElement('div');row.className='tiny';row.textContent=(image.name||'Image')+' · processing…';rows.append(row);
+    try{
+     const sourceMime=String(image.mime||image.data?.match(/^data:([^;,]+)/)?.[1]||'').toLowerCase();
+     if(sourceMime==='image/gif'||sourceMime==='image/svg+xml'||/\.svg$/i.test(image.name||'')){skipped++;row.textContent=(image.name||'Image')+' · skipped (animation/vector preserved)';}
+     else{
+      const original=clipboardBlobFromDataUrl(image.data);
+      if(!original)throw new Error('Could not read stored image');
+      const bitmap=await createImageBitmap(original);
+      const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+      const context=canvas.getContext('2d');if(!context)throw new Error('Canvas is unavailable');
+      if(selectedFormat==='jpeg'){context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);}
+      context.drawImage(bitmap,0,0);bitmap.close?.();
+      const output=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Browser could not encode this image')),mimeType,selectedQuality/100));
+      originalTotal+=original.size;
+      if(output.size>=original.size){skipped++;row.textContent=(image.name||'Image')+' · kept original (output was not smaller)';}
+      else{staged.push({image,oldData:image.data,blob:output});outputTotal+=output.size;completed++;row.textContent=(image.name||'Image')+' · '+formatBytes(original.size)+' → '+formatBytes(output.size);}
+     }
+    }catch(error){failed++;row.textContent=(image.name||'Image')+' · failed: '+(error?.message||'could not compress');}
+    $('galleryCompressCount').textContent=(index+1)+' / '+eligible.length;$('galleryCompressProgress').value=index+1;
+    $('galleryCompressStage').textContent='Processed '+(index+1)+' of '+eligible.length+' images';
+    await new Promise(resolve=>setTimeout(resolve,0));
+   }
+   if(staged.length){
+    for(const item of staged){
+     const encoded=await dataURL(item.blob);
+     item.image.data=encoded;item.image.mime=item.blob.type;item.image.size=item.blob.size;
+     const ext=selectedFormat==='jpeg'?'jpg':selectedFormat;
+     item.image.name=String(item.image.name||'image').replace(/\.[^.]+$/,'')+'.'+ext;
+     item.image.compressedAt=Date.now();item.image.compression={format:selectedFormat,quality:selectedQuality};
+     if(book.cover===item.oldData)book.cover=encoded;
+    }
+    addEditEvent(book,'Gallery images compressed',staged.length+' images · '+formatBytes(originalTotal)+' → '+formatBytes(outputTotal));
+    await persist(book);await refresh();drawBook();renderGallery();selectedImageIds.clear();
+   }
+   const saved=Math.max(0,originalTotal-outputTotal);
+   $('galleryCompressStage').textContent='Finished · '+staged.length+' replaced'+(skipped?', '+skipped+' unchanged/skipped':'')+(failed?', '+failed+' failed':'');
+   $('galleryCompressSummary').textContent='Compressed originals: '+formatBytes(originalTotal)+' → '+formatBytes(outputTotal)+' · saved '+formatBytes(saved)+(skippedLocked?' · '+skippedLocked+' locked image(s) untouched':'')+'. Gallery storage is updated.';
+   $('galleryCompressDone').disabled=false;$('galleryCompressDone').onclick=()=>{closeModal();renderGallery()};
+   toast(staged.length?staged.length+' gallery image'+(staged.length===1?'':'s')+' compressed · saved '+formatBytes(saved):'No gallery images were reduced');
+  };
+ });
+}
 async function setSelectedGalleryLocks(book,images,locked){
  if(book.locked)return toast('Unlock the gallery first');
  const selected=images.filter(image=>selectedImageIds.has(image.id));
@@ -353,6 +415,8 @@ export function renderGallery(){
   if(event.target.closest('[data-gallery-select-all]')){if(selectedImageIds.size===images.length)selectedImageIds.clear();else images.forEach(image=>selectedImageIds.add(image.id));renderGallery();return}
   if(event.target.closest('[data-gallery-clear-selection]')){selectedImageIds.clear();renderGallery();return}
   if(event.target.closest('[data-gallery-bulk-rename]')){bulkRenameImages(book,images);return}
+  if(event.target.closest('[data-gallery-compress-selected]')){await compressGalleryImages(book,images,'selected');return}
+  if(event.target.closest('[data-gallery-compress-all]')){await compressGalleryImages(book,images,'all');return}
   if(event.target.closest('[data-gallery-lock-selected]')){await setSelectedGalleryLocks(book,images,true);return}
   if(event.target.closest('[data-gallery-unlock-selected]')){await setSelectedGalleryLocks(book,images,false);return}
   if(event.target.closest('[data-gallery-delete-selected]')){await deleteSelectedGalleryImages(book,images);return}
@@ -378,7 +442,7 @@ export function renderGallery(){
   host.innerHTML+='<div class="gallery-grid">'+images.map((image,index)=>'<article class="gallery-card '+(image.locked?'is-locked':'')+'" data-gallery-image="'+index+'" tabindex="0" role="button" aria-label="Open '+esc(image.name||'image')+'"><div class="gallery-card-image"><img loading="lazy" src="'+image.data+'" alt="'+esc(image.name||'Gallery image')+'"><span class="gallery-card-open">View image ↗</span></div><div class="gallery-card-caption"><b>'+esc(image.name||'Image '+(index+1))+'</b><span>'+(image.locked?'🔒':'')+'</span></div><div class="gallery-image-dates"><span>Added '+esc(dateTime(image.addedAt))+'</span><span>Opened '+esc(dateTime(image.lastOpenedAt))+' · '+formatBytes(imageSize(image))+'</span></div><details class="gallery-image-details" data-no-open><summary>Details & notes</summary><textarea data-image-note="'+index+'" rows="2" placeholder="Add a note…" '+(book.locked||image.locked?'disabled':'')+'>'+esc(image.notes||'')+'</textarea><div class="row"><button type="button" class="gallery-copy" data-gallery-copy="'+index+'">Copy image</button><span class="grow"></span><span class="tiny muted">'+(image.locked?'Image locked':'')+'</span></div></details></article>').join('')+'</div>';
  }else if(view==='compact'){
   const selectedCount=images.filter(image=>selectedImageIds.has(image.id)).length,selectedUnlocked=images.filter(image=>selectedImageIds.has(image.id)&&!image.locked).length,selectedLocked=selectedCount-selectedUnlocked,allLocked=images.length>0&&images.every(image=>image.locked),anyLocked=images.some(image=>image.locked);
-  host.innerHTML+='<div class="gallery-compact-toolbar"><div class="gallery-compact-selection-actions"><button type="button" data-gallery-select-all '+(book.locked?'disabled':'')+'>'+(selectedCount===images.length&&images.length?'Clear selection':'Select all')+'</button><button type="button" data-gallery-clear-selection '+(selectedCount?'':'disabled')+'>Clear</button><span class="tiny muted" data-selected-count>'+selectedCount+' selected</span><button type="button" data-gallery-lock-selected '+(book.locked||!selectedUnlocked?'disabled':'')+'>Lock selected</button><button type="button" data-gallery-unlock-selected '+(book.locked||!selectedLocked?'disabled':'')+'>Unlock selected</button><button type="button" data-gallery-bulk-rename '+(book.locked||!selectedUnlocked?'disabled':'')+'>Bulk rename</button><button type="button" data-gallery-delete-selected class="danger" '+(book.locked||!selectedUnlocked?'disabled':'')+'>Delete selected</button></div><div class="gallery-compact-global-actions"><button type="button" data-gallery-lock-all '+(book.locked||allLocked?'disabled':'')+'>Lock all</button><button type="button" data-gallery-unlock-all '+(book.locked||!anyLocked?'disabled':'')+'>Unlock all</button></div></div><div class="gallery-compact-list">'+images.map((image,index)=>'<div class="gallery-compact-row '+(image.locked?'is-locked':'')+'" data-gallery-image="'+index+'"><input type="checkbox" data-image-select="'+index+'" aria-label="Select '+esc(image.name)+'" '+(book.locked?'disabled':'')+' '+(selectedImageIds.has(image.id)?'checked':'')+'><img class="gallery-compact-thumb" src="'+image.data+'" alt=""><span class="gallery-compact-name"><b>'+esc(image.name||'Image '+(index+1))+'</b><small>'+formatBytes(imageSize(image))+' · '+(image.locked?'Locked':'Unlocked')+'</small></span><button type="button" data-image-rename="'+index+'" '+(book.locked||image.locked?'disabled':'')+'>Rename</button><button type="button" data-image-lock="'+index+'" '+(book.locked?'disabled':'')+'>'+(image.locked?'Unlock':'Lock')+'</button><button type="button" data-add-gallery-image-to-collection data-image-index="'+index+'" data-book-id="'+book.id+'" title="Add image to collection">＋</button><button type="button" data-image-move="'+index+'" data-delta="-1" '+(book.locked||image.locked||index===0||images[index-1]?.locked?'disabled':'')+' aria-label="Move up">↑</button><button type="button" data-image-move="'+index+'" data-delta="1" '+(book.locked||image.locked||index===images.length-1||images[index+1]?.locked?'disabled':'')+' aria-label="Move down">↓</button></div>').join('')+'</div>';
+  host.innerHTML+='<div class="gallery-compact-toolbar"><div class="gallery-compact-selection-actions"><button type="button" data-gallery-select-all '+(book.locked?'disabled':'')+'>'+(selectedCount===images.length&&images.length?'Clear selection':'Select all')+'</button><button type="button" data-gallery-clear-selection '+(selectedCount?'':'disabled')+'>Clear</button><span class="tiny muted" data-selected-count>'+selectedCount+' selected</span><button type="button" data-gallery-lock-selected '+(book.locked||!selectedUnlocked?'disabled':'')+'>Lock selected</button><button type="button" data-gallery-unlock-selected '+(book.locked||!selectedLocked?'disabled':'')+'>Unlock selected</button><button type="button" data-gallery-bulk-rename '+(book.locked||!selectedUnlocked?'disabled':'')+'>Bulk rename</button><button type="button" data-gallery-compress-selected '+(book.locked||!selectedUnlocked?'disabled':'')+'>Compress selected</button><button type="button" data-gallery-delete-selected class="danger" '+(book.locked||!selectedUnlocked?'disabled':'')+'>Delete selected</button></div><div class="gallery-compact-global-actions"><button type="button" data-gallery-lock-all '+(book.locked||allLocked?'disabled':'')+'>Lock all</button><button type="button" data-gallery-unlock-all '+(book.locked||!anyLocked?'disabled':'')+'>Unlock all</button><button type="button" data-gallery-compress-all '+(book.locked||!images.some(image=>!image.locked)?'disabled':'')+'>Compress all</button></div></div><div class="gallery-compact-list">'+images.map((image,index)=>'<div class="gallery-compact-row '+(image.locked?'is-locked':'')+'" data-gallery-image="'+index+'"><input type="checkbox" data-image-select="'+index+'" aria-label="Select '+esc(image.name)+'" '+(book.locked?'disabled':'')+' '+(selectedImageIds.has(image.id)?'checked':'')+'><img class="gallery-compact-thumb" src="'+image.data+'" alt=""><span class="gallery-compact-name"><b>'+esc(image.name||'Image '+(index+1))+'</b><small>'+formatBytes(imageSize(image))+' · '+(image.locked?'Locked':'Unlocked')+'</small></span><button type="button" data-image-rename="'+index+'" '+(book.locked||image.locked?'disabled':'')+'>Rename</button><button type="button" data-image-lock="'+index+'" '+(book.locked?'disabled':'')+'>'+(image.locked?'Unlock':'Lock')+'</button><button type="button" data-add-gallery-image-to-collection data-image-index="'+index+'" data-book-id="'+book.id+'" title="Add image to collection">＋</button><button type="button" data-image-move="'+index+'" data-delta="-1" '+(book.locked||image.locked||index===0||images[index-1]?.locked?'disabled':'')+' aria-label="Move up">↑</button><button type="button" data-image-move="'+index+'" data-delta="1" '+(book.locked||image.locked||index===images.length-1||images[index+1]?.locked?'disabled':'')+' aria-label="Move down">↓</button></div>').join('')+'</div>';
  }else{
   sliderIndex=Math.max(0,Math.min(images.length-1,sliderIndex));const image=images[sliderIndex],prev=images[sliderIndex-1],next=images[sliderIndex+1];
   host.innerHTML+='<div class="gallery-stage">'+(prev?'<button type="button" class="gallery-neighbor previous" data-gallery-prev><img src="'+prev.data+'" alt=""><span>‹</span></button>':'<span class="gallery-neighbor-spacer"></span>')+'<button type="button" class="gallery-slide-main" data-gallery-image="'+sliderIndex+'"><img src="'+image.data+'" alt="'+esc(image.name||'Gallery image')+'"><span class="gallery-slide-caption">'+esc(image.name||'Image')+' · '+(sliderIndex+1)+' of '+images.length+'</span></button>'+(next?'<button type="button" class="gallery-neighbor next" data-gallery-next><img src="'+next.data+'" alt=""><span>›</span></button>':'<span class="gallery-neighbor-spacer"></span>')+'</div><div class="gallery-filmstrip">'+images.map((item,i)=>'<button type="button" data-gallery-slide-index="'+i+'" class="'+(i===sliderIndex?'active':'')+'"><img src="'+item.data+'" alt=""><span>'+(i+1)+'</span></button>').join('')+'</div><div class="gallery-slide-position">'+(sliderIndex+1)+' of '+images.length+' images · '+esc(image.name||'')+'</div>';
