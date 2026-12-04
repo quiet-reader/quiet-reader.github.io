@@ -99,7 +99,8 @@ async function buildArchive(selected){
   tagColors:localStorage.getItem('qrTagColors'),
   libraryView:localStorage.getItem('qrLibraryView'),
   librarySort:localStorage.getItem('qrLibrarySort'),
-  autoReadHighlight:localStorage.getItem('qrAutoReadHighlight')
+  autoReadHighlight:localStorage.getItem('qrAutoReadHighlight'),
+  archiveSettings:localStorage.getItem('qrArchiveSettings')
  }:undefined;
  const library={
   schemaVersion:1,
@@ -728,7 +729,7 @@ function parseLegacyBackup(data){
 function applyPreferences(data){
  if(data.theme)applyTheme(data.theme);
  if(data.preferences){
-  for(const [key,value] of Object.entries({qrTagColors:data.preferences.tagColors,qrLibraryView:data.preferences.libraryView,qrLibrarySort:data.preferences.librarySort,qrAutoReadHighlight:data.preferences.autoReadHighlight})){
+  for(const [key,value] of Object.entries({qrTagColors:data.preferences.tagColors,qrLibraryView:data.preferences.libraryView,qrLibrarySort:data.preferences.librarySort,qrAutoReadHighlight:data.preferences.autoReadHighlight,qrArchiveSettings:data.preferences.archiveSettings})){
    if(value!==undefined&&value!==null)localStorage.setItem(key,value);
   }
  }
