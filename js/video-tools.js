@@ -13,7 +13,7 @@ export function initVideoTools() {
   const context = canvas.getContext('2d', { willReadFrequently: true });
   const fileInput = $('videoToolFile');
   const gifInput = $('gifOptimizeFile');
-  let sourceFile = null, sourceUrl = null, gifFile = null, outputUrl = null, outputBlob = null, busy = false;
+  let sourceFile = null, sourceUrl = null, gifFile = null, gifSourceUrl = null, outputUrl = null, outputBlob = null, busy = false;
   const status = $('videoToolStatus');
   const setStatus = value => { status.textContent = value; };
   const setProgress = (value, label) => {
@@ -61,7 +61,7 @@ export function initVideoTools() {
     video.currentTime = target;
   });
   const targetDimensions = (sourceWidth, sourceHeight, requestedWidth) => {
-    const width = Math.max(1, Math.min(sourceWidth, Number(requestedWidth) || 480));
+    const requested = Number(requestedWidth) || 0;\n    const width = Math.max(1, Math.min(sourceWidth, requested > 0 ? requested : sourceWidth));
     return { width: Math.round(width), height: Math.max(1, Math.round(sourceHeight * width / sourceWidth)) };
   };
   const extractVideoFrames = async () => {
@@ -136,7 +136,7 @@ export function initVideoTools() {
       const count = track?.frameCount || 0;
       if (!count) throw new Error('No animated frames were found in this GIF.');
       if (count > 180) throw new Error('This GIF has ' + count + ' frames. The optimizer currently supports up to 180 frames so it can keep memory use safe; use a shorter GIF.');
-      const requestedWidth = Number($('gifOptimizeWidth').value) || 480;
+      const requestedWidth = Number($('gifOptimizeWidth').value) || 0;
       const frames = [];
       let width = 0, height = 0, fpsTotal = 0;
       for (let i = 0; i < count; i++) {
@@ -157,7 +157,7 @@ export function initVideoTools() {
         setProgress((i + 1) / count * 82, 'Optimizing frame ' + (i + 1) + ' / ' + count);
       }
       const averageFps = Math.max(1, Math.min(50, 1000 / (fpsTotal / frames.length)));
-      finishGif(frames, width, height, averageFps, safeName(gifFile.name) + '-optimized', Number($('gifOptimizeColors').value));
+      finishGif(frames, width, height, averageFps, safeName(gifFile.name) + '-optimized', Number($('gifOptimizeColors').value) || 8);
       const savings = (1 - outputBlob.size / gifFile.size) * 100;
       $('videoToolOutputInfo').textContent += ' · ' + (savings >= 0 ? savings.toFixed(1) + '% smaller' : Math.abs(savings).toFixed(1) + '% larger');
       setStatus(savings >= 0 ? 'Optimized GIF is ' + savings.toFixed(1) + '% smaller.' : 'The re-encoded GIF is ' + Math.abs(savings).toFixed(1) + '% larger. Try fewer colors or a smaller width.');
@@ -171,5 +171,5 @@ export function initVideoTools() {
     $('videoToolFileName').textContent = 'No video selected'; $('videoToolDuration').textContent = '—';
     resetOutput(); setProgress(0, 'Ready'); setStatus('Choose a local video to begin.');
   });
-  window.addEventListener('pagehide', () => { if (sourceUrl) URL.revokeObjectURL(sourceUrl); if (outputUrl) URL.revokeObjectURL(outputUrl); });
+  window.addEventListener('pagehide', () => { if (sourceUrl) URL.revokeObjectURL(sourceUrl); if (outputUrl) URL.revokeObjectURL(outputUrl); if (gifSourceUrl) URL.revokeObjectURL(gifSourceUrl); });
 }
